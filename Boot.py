@@ -41,6 +41,14 @@ def apply_branding() -> None:
             ("/img/icon-", "/img/chiba-"),
         ],
         "app.js": [
+            ("item('auth:register',", "item('studio',globe,lang('Projects','المشاريع'))+item('auth:register',"),
+            ("window.reloadFeed=()=>fetchFeed()", """if(!currentUser && new URLSearchParams(location.search).has('projects'))openAuth('login')
+ window.reloadFeed=()=>fetchFeed()"""),
+            ("savePrefs();closeModal();await loadFolders();pollUnreadDms();await fetchFeed()", """savePrefs();closeModal()
+   if(new URLSearchParams(location.search).has('projects')){location.replace('/studio');return}
+   await loadFolders();pollUnreadDms();await fetchFeed()"""),
+            ("item('dmInbox',", "item('studio',globe,lang('Projects','المشاريع'))+item('dmInbox',"),
+            ("case 'account':", "case 'studio':location.assign('/studio');break;case 'account':"),
             ("/img/icon-192.png", "/img/chiba-192.png"),
             ("src=\"/shiba.jpeg\"", "src=\"/img/chiba-'+(document.documentElement.classList.contains('night')?'dark-':'')+'192.png\""),
             ("document.documentElement.classList.toggle('night',Boolean(night))", "document.documentElement.classList.toggle('night',Boolean(night))\n const iconBase = night ? '/img/chiba-dark-' : '/img/chiba-'\n document.querySelectorAll('.shiba-logo img').forEach(img => img.src = iconBase + '192.png')\n const favicon = document.querySelector('link[rel=\"icon\"]')\n if (favicon) favicon.href = iconBase + '48.png'"),
@@ -52,7 +60,8 @@ def apply_branding() -> None:
              ".shiba-logo img{display:block;width:100%;height:100%}"),
         ],
         "sw.js": [
-            ("shiba-pwa-v4", "shiba-pwa-v6-chiba"),
+            ("shiba-pwa-v4", "shiba-pwa-v7-studio"),
+            ("const url = new URL(req.url);","const url = new URL(req.url); if(url.pathname.startsWith('/studio') || url.pathname.startsWith('/api/studio')) return;"),
             ("/img/icon-", "/img/chiba-"),
             ("'/img/logo-dark.png'", "'/img/chiba-48.png', '/img/chiba-180.png', '/img/chiba-dark-48.png', '/img/chiba-dark-192.png'"),
         ],
@@ -82,6 +91,19 @@ def main() -> None:
         HASH_FILE.write_text(zip_hash, encoding="utf-8")
 
     apply_branding()
+    shutil.copytree(ROOT / "studio", APP_DIR / "studio", dirs_exist_ok=True)
+    with zipfile.ZipFile(ZIP_PATH) as bundle:
+        server = bundle.read("server.py").decode("utf-8")
+    for method in ("GET", "POST"):
+        marker = f"    def do_{method}(self) -> None:\n"
+        if server.count(marker) != 1:
+            raise RuntimeError("Check Shiba handler compatibility before enabling Studio")
+        server = server.replace(marker, marker + """        route = urlparse(self.path).path
+        if route in ('/studio','/api/studio') or route.startswith(('/studio/','/api/studio/')):
+            from studio import backend
+            return backend.handle(self)
+""", 1)
+    (APP_DIR / "server.py").write_text(server, encoding="utf-8")
 
     # Keep SQLite database & media in a separate sibling folder so code updates preserve data.
     os.environ.setdefault("SHIBA_DATA_DIR", str(ROOT / "shiba_data"))
