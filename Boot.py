@@ -1,12 +1,5 @@
 #!/usr/bin/env python3
-"""iPhone-friendly zero-folder launcher for Shiba on Render/free Python hosts.
-
-Upload only TWO files to GitHub from your phone:
-  1. boot.py
-  2. Shiba-App-Complete.zip
-
-Set your host Start Command to: python3 boot.py
-"""
+"""Launch the Shiba bundle with the companion brand/ artwork on Render."""
 
 from __future__ import annotations
 
@@ -32,7 +25,7 @@ def safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:
 
 
 def apply_branding() -> None:
-    """Apply the same light Chiba artwork to the site and installed app."""
+    """Use theme-aware artwork in Shiba and the light logo for installation."""
     public = APP_DIR / "public"
     for icon in (ROOT / "brand").glob("chiba-*.png"):
         shutil.copyfile(icon, public / "img" / icon.name)
@@ -49,7 +42,8 @@ def apply_branding() -> None:
         ],
         "app.js": [
             ("/img/icon-192.png", "/img/chiba-192.png"),
-            ('src="/shiba.jpeg"', 'src="/img/chiba-192.png"'),
+            ("src=\"/shiba.jpeg\"", "src=\"/img/chiba-'+(document.documentElement.classList.contains('night')?'dark-':'')+'192.png\""),
+            ("document.documentElement.classList.toggle('night',Boolean(night))", "document.documentElement.classList.toggle('night',Boolean(night))\n const iconBase = night ? '/img/chiba-dark-' : '/img/chiba-'\n document.querySelectorAll('.shiba-logo img').forEach(img => img.src = iconBase + '192.png')\n const favicon = document.querySelector('link[rel=\"icon\"]')\n if (favicon) favicon.href = iconBase + '48.png'"),
             ('<img class="brand-dark" src="/img/logo-dark.png" alt="" width="46" height="46">', ''),
         ],
         "style.css": [
@@ -58,9 +52,9 @@ def apply_branding() -> None:
              ".shiba-logo img{display:block;width:100%;height:100%}"),
         ],
         "sw.js": [
-            ("shiba-pwa-v4", "shiba-pwa-v5-chiba"),
+            ("shiba-pwa-v4", "shiba-pwa-v6-chiba"),
             ("/img/icon-", "/img/chiba-"),
-            ("'/img/logo-dark.png'", "'/img/chiba-48.png', '/img/chiba-180.png'"),
+            ("'/img/logo-dark.png'", "'/img/chiba-48.png', '/img/chiba-180.png', '/img/chiba-dark-48.png', '/img/chiba-dark-192.png'"),
         ],
     }
     with zipfile.ZipFile(ZIP_PATH) as bundle:
