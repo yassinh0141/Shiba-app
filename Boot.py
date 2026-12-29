@@ -48,6 +48,7 @@ def apply_branding() -> None:
             ("/img/icon-", "/img/chiba-"),
         ],
         "app.js": [
+            ("/img/icon-192.png", "/img/chiba-192.png"),
             ('src="/shiba.jpeg"', 'src="/img/chiba-192.png"'),
             ('<img class="brand-dark" src="/img/logo-dark.png" alt="" width="46" height="46">', ''),
         ],
